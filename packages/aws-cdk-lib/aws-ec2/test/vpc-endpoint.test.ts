@@ -996,6 +996,70 @@ describe('vpc endpoint', () => {
     });
 
     test.each([
+      ['comprehend-fips'],
+      ['console'],
+      ['diode'],
+      ['ecr-fips.api'],
+      ['ecr-fips.dkr'],
+      ['outposts'],
+      ['qbusiness'],
+      ['securityhub'],
+    ])('test vpc interface endpoint for %s uses gov.ic.c2s prefix in us-iso-east-1', (name: string) => {
+      // GIVEN
+      const stack = new Stack(undefined, 'TestStack', { env: { account: '123456789012', region: 'us-iso-east-1' } });
+      const vpc = new Vpc(stack, 'VPC');
+
+      // WHEN
+      vpc.addInterfaceEndpoint('Endpoint', {
+        service: new InterfaceVpcEndpointAwsService(name),
+      });
+
+      // THEN
+      Template.fromStack(stack).hasResourceProperties('AWS::EC2::VPCEndpoint', {
+        ServiceName: `gov.ic.c2s.us-iso-east-1.${name}`,
+      });
+    });
+
+    test.each([
+      ['MANAGEMENT_CONSOLE', InterfaceVpcEndpointAwsService.MANAGEMENT_CONSOLE, 'console'],
+      ['OUTPOSTS', InterfaceVpcEndpointAwsService.OUTPOSTS, 'outposts'],
+      ['Q_BUSSINESS', InterfaceVpcEndpointAwsService.Q_BUSSINESS, 'qbusiness'],
+      ['SECURITYHUB', InterfaceVpcEndpointAwsService.SECURITYHUB, 'securityhub'],
+    ])('built-in %s uses gov.ic.c2s prefix in us-iso-east-1', (_: string, service: InterfaceVpcEndpointAwsService, name: string) => {
+      // GIVEN
+      const stack = new Stack(undefined, 'TestStack', { env: { account: '123456789012', region: 'us-iso-east-1' } });
+      const vpc = new Vpc(stack, 'VPC');
+
+      // WHEN
+      vpc.addInterfaceEndpoint('Endpoint', { service });
+
+      // THEN
+      Template.fromStack(stack).hasResourceProperties('AWS::EC2::VPCEndpoint', {
+        ServiceName: `gov.ic.c2s.us-iso-east-1.${name}`,
+      });
+    });
+
+    test.each([
+      ['us-east-1'],
+      ['us-iso-west-1'],
+      ['cn-north-1'],
+    ])('Q_BUSSINESS keeps the aws.api prefix in %s', (region: string) => {
+      // GIVEN
+      const stack = new Stack(undefined, 'TestStack', { env: { account: '123456789012', region } });
+      const vpc = new Vpc(stack, 'VPC');
+
+      // WHEN
+      vpc.addInterfaceEndpoint('Endpoint', {
+        service: InterfaceVpcEndpointAwsService.Q_BUSSINESS,
+      });
+
+      // THEN
+      Template.fromStack(stack).hasResourceProperties('AWS::EC2::VPCEndpoint', {
+        ServiceName: `aws.api.${region}.qbusiness`,
+      });
+    });
+
+    test.each([
       ['us-isob-east-1', 'gov.sgov.sc2s'],
       ['us-isob-west-1', 'gov.sgov.sc2s'],
     ])('test vpc interface endpoint with %s prefix can be created correctly in %s', (region: string, prefix: string) => {

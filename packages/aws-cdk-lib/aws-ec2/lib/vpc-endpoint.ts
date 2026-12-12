@@ -724,7 +724,7 @@ export class InterfaceVpcEndpointAwsService implements IInterfaceVpcEndpointServ
   public static readonly PROMETHEUS = new InterfaceVpcEndpointAwsService('aps');
   public static readonly PROMETHEUS_WORKSPACES = new InterfaceVpcEndpointAwsService('aps-workspaces');
   public static readonly PROTON = new InterfaceVpcEndpointAwsService('proton');
-  public static readonly Q_BUSSINESS = new InterfaceVpcEndpointAwsService('qbusiness', 'aws.api');
+  public static readonly Q_BUSSINESS = new InterfaceVpcEndpointAwsService('qbusiness');
   public static readonly Q_DEVELOPER = new InterfaceVpcEndpointAwsService('q');
   public static readonly Q_DEVELOPER_CODE_WHISPERER = new InterfaceVpcEndpointAwsService('codewhisperer');
   public static readonly Q_DEVELOPER_QAPPS = new InterfaceVpcEndpointAwsService('qapps');
@@ -875,7 +875,7 @@ export class InterfaceVpcEndpointAwsService implements IInterfaceVpcEndpointServ
 
   /**
    * Get the endpoint prefix for the service in the specified region
-   * because the prefix for some of the services in cn-north-1 and cn-northwest-1 are different
+   * because the prefix for some of the services in China, ISO and EUSC regions are different
    *
    * For future maintenance， the vpc endpoint services could be fetched using AWS CLI Commmand:
    * aws ec2 describe-vpc-endpoint-services
@@ -897,10 +897,10 @@ export class InterfaceVpcEndpointAwsService implements IInterfaceVpcEndpointServ
         'servicecatalog', 'sms', 'sqs', 'states', 'sts', 'sync-states', 'synthetics', 'transcribe', 'transcribestreaming', 'transfer',
         'workspaces', 'xray'],
       'eusc-de-east-1': ['ecr.dkr', 'ecr.api', 'execute-api', 'securityhub'],
-      'us-iso-east-1': ['application-autoscaling', 'athena', 'autoscaling', 'comprehend', 'diode-messaging',
-        'diode-messaging-proxy', 'ebs', 'ec2', 'ecr.api', 'ecr.dkr', 'elasticfilesystem', 'elasticfilesystem-fips',
-        'execute-api', 'sagemaker.api', 'sagemaker.runtime', 'sns', 'sqs', 'textract', 'textract-fips', 'transcribe',
-        'workspaces'],
+      'us-iso-east-1': ['application-autoscaling', 'athena', 'autoscaling', 'comprehend', 'comprehend-fips', 'console',
+        'diode', 'diode-messaging', 'diode-messaging-proxy', 'ebs', 'ec2', 'ecr-fips.api', 'ecr-fips.dkr', 'ecr.api',
+        'ecr.dkr', 'elasticfilesystem', 'elasticfilesystem-fips', 'execute-api', 'outposts', 'qbusiness', 'sagemaker.api',
+        'sagemaker.runtime', 'securityhub', 'sns', 'sqs', 'textract', 'textract-fips', 'transcribe', 'workspaces'],
       'us-iso-west-1': ['autoscaling', 'ebs', 'ec2', 'ecr.api', 'ecr.dkr', 'elasticfilesystem', 'elasticfilesystem-fips',
         'execute-api', 'monitoring', 'sns', 'sqs', 'workspaces'],
       'us-isob-east-1': ['application-autoscaling', 'autoscaling', 'diode-messaging', 'diode-messaging-proxy', 'ebs',
@@ -931,7 +931,12 @@ export class InterfaceVpcEndpointAwsService implements IInterfaceVpcEndpointServ
           return 'cn.com.amazonaws';
       }
     }
-    return 'com.amazonaws';
+    // Services whose endpoint prefix differs from com.amazonaws outside the regions listed above.
+    // These are applied after the region exceptions so that partition-specific prefixes still win.
+    const SERVICE_DEFAULT_PREFIXES: { [name: string]: string } = {
+      qbusiness: 'aws.api',
+    };
+    return SERVICE_DEFAULT_PREFIXES[name] ?? 'com.amazonaws';
   }
 
   /**
